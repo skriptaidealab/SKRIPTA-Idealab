@@ -1,6 +1,6 @@
 // Izmjena vlastite rezervacije iz računa (datum, početak, trajanje, zona, broj osoba). Sve podliježe dostupnosti.
 // Koriste je prikaz slobodnih termina i stvarna izmjena, da se pravila ne razilaze.
-import { checkQuery, freeStarts, loadDay, loadSchedule, total, PROMOS, sarajevoNow } from './rules.js';
+import { checkQuery, freeStarts, loadDay, loadSchedule, total, loadPromos, promosNow, sarajevoNow } from './rules.js';
 import { listBlocks } from './graph.js';
 import { clean } from './util.js';
 
@@ -23,7 +23,7 @@ export function upit(b, body) {
 
 // Popust iz promo koda ostaje samo ako i dalje važi za novi termin.
 export function pctZa(b, q) {
-  const p = b.promo && PROMOS[b.promo];
+  const p = b.promo && promosNow()[b.promo];
   if (!p) return { pct: 0, promo: null };
   const ok = !((p.from && q.date < p.from) || (p.until && q.date > p.until) || (p.maxDur && q.dur > p.maxDur) || (p.zones && !p.zones.includes(q.zone)));
   return ok ? { pct: p.pct, promo: b.promo } : { pct: 0, promo: null };
@@ -32,6 +32,7 @@ export function pctZa(b, q) {
 // Učita sve što treba za provjeru: radno vrijeme, zauzeće tog dana bez ove rezervacije i slobodne početke.
 export async function slobodno(env, b, q) {
   const sch = await loadSchedule(env);
+  await loadPromos(env);
   const err = checkQuery(q, sch);
   if (err) return { ok: false, status: 400, error: err };
   let day;
