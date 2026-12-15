@@ -37,6 +37,23 @@ export const PROMOS = {
   OPENDAYS: { pct: 50, from: '2026-11-09', until: '2026-11-13', maxDur: 4, perGuest: 1, note: 'Open days: 50% na rezervacije do 4 h, termini 9. do 13.11., jedna rezervacija po gostu.' },
   // 'PRIMJER10': { pct: 10, until: '2026-12-31', zones: ['ind'], max: 50, note: 'primjer' },
 };
+// Kodovi iz baze (tabela promo_codes, upravlja se sa nadzorne ploče) dopunjuju i pregaziju ove gore. Neaktivan kod iz baze isključuje kod iz PROMOS.
+let promoCache = { at: 0, map: PROMOS };
+export const promosNow = () => promoCache.map;
+export async function loadPromos(env) {
+  if (Date.now() - promoCache.at < 15000) return promoCache.map;
+  const map = { ...PROMOS };
+  try {
+    const { results } = await env.DB.prepare('SELECT code, pct, date_from, date_until, max_dur, zones, max_uses, per_guest, note, active FROM promo_codes').all();
+    for (const r of results || []) {
+      if (!r.active) { delete map[r.code]; continue; }
+      const zones = r.zones ? r.zones.split(',').filter(Boolean) : null;
+      map[r.code] = { pct: r.pct, from: r.date_from || undefined, until: r.date_until || undefined, maxDur: r.max_dur || undefined, zones: zones && zones.length ? zones : undefined, max: r.max_uses || undefined, perGuest: r.per_guest || undefined, note: r.note || '' };
+    }
+  } catch (e) { console.error('loadPromos fallback', e); }
+  promoCache = { at: Date.now(), map };
+  return map;
+}
 // Same guest = same e-mail (Gmail dots and +tags ignored) or same phone (last 8 digits).
 const mailKey = (e) => { let [u, d] = String(e || '').toLowerCase().trim().split('@'); u = (u || '').split('+')[0]; if (d === 'gmail.com' || d === 'googlemail.com') { u = u.replace(/\./g, ''); d = 'gmail.com'; } return `${u}@${d}`; };
 const phoneKey = (p) => String(p || '').replace(/\D/g, '').slice(-8);
@@ -47,9 +64,9 @@ export const priceText = (sum) => (sum === 0 ? 'Besplatno. Jedva čekamo da dođ
 // Checks a promo code for a booking query. Returns { ok, code, pct, base, total } or { ok: false, error }.
 export async function applyPromo(env, raw, q) {
   const code = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
-  const p = PROMOS[code];
+  const PM = await loadPromos(env), p = PM[code];
   const bad = { ok: false, error: 'Promo kod nije ispravan.' };
-  if (!code || !Object.prototype.hasOwnProperty.call(PROMOS, code)) return bad;
+  if (!code || !Object.prototype.hasOwnProperty.call(PM, code)) return bad;
   if (isFree(q.date)) return { ok: false, error: 'Tog dana je rezervacija besplatna, promo kod nije potreban.' };
   if ((p.from && q.date < p.from) || (p.until && q.date > p.until)) return { ok: false, error: p.from && p.until ? `Promo kod važi za rezervacije od ${dm(p.from)} do ${dm(p.until)}.` : 'Promo kod ne važi za taj datum.' };
   if (p.maxDur && q.dur > p.maxDur) return { ok: false, error: `Promo kod važi za rezervacije do ${p.maxDur} sata.` };
@@ -69,7 +86,7 @@ export async function applyPromo(env, raw, q) {
 // Discount percent of a stored booking (code lookup, else derived from the stored price), so rescheduling keeps it.
 export function promoPctOf(b) {
   if (!b.promo) return 0;
-  if (PROMOS[b.promo]) return PROMOS[b.promo].pct;
+  if (promoCache.map[b.promo]) return promoCache.map[b.promo].pct;
   const base = PRICES[b.zone]?.[b.dur_h] * b.persons;
   return base && b.total < base ? Math.round((1 - b.total / base) * 100) : 0;
 }
