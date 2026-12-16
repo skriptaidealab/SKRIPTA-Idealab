@@ -294,6 +294,7 @@
         if (!res.ok) { el.btn.disabled = false; if (res.j && /slobodan/.test(res.j.error || '')) renderSlots(); if (res.j && res.j.promo) { state.promo = null; promoMsg(res.j.error, ''); update(); el.promo.focus(); return fail('Provjeri promo kod.'); } return fail((res.j && res.j.error) || 'Slanje nije uspjelo.'); }
         el.out.innerHTML = '<p><b>Zahtjev je poslan.</b></p><p>' + esc(NAMES[state.zone]) + ', ' + esc(el.sWhen.textContent) + ', ' + (total === 0 ? 'besplatno. Jedva čekamo da dođeš!' : 'ukupno ' + km(total) + ' KM.') + '</p><p>Rezervacija <b>nije potvrđena</b> dok ti ne potvrdimo emailom na ' + esc(email) + '. Provjeri i spam.</p>';
         el.out.hidden = false; el.btn.hidden = true; if (el.need) el.need.hidden = true;
+        if (window.skTrack) window.skTrack('coffice_rezervacija');
         try { el.out.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
       })
       .catch(function () { el.btn.disabled = false; el.btn.textContent = 'Pošalji zahtjev'; fail('Slanje nije uspjelo. Piši nam na info@skripta.ba.'); });
@@ -459,6 +460,7 @@
       .then(function (res) {
         if (!res.r.ok || !res.j.ok) throw new Error(res.j.error || 'fail');
         ok.textContent = 'Upit je poslan. Poslali smo potvrdu primitka na tvoj email. Ovo nije potvrđena rezervacija, javljamo ti se s ponudom.';
+        if (window.skTrack) window.skTrack('upit_prostor');
         ok.hidden = false; f.reset(); btn.textContent = label; btn.disabled = false;
       })
       .catch(function () {
