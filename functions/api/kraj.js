@@ -7,12 +7,13 @@ import { mail, C } from '../_lib/mail.js';
 import { sendMail } from '../_lib/graph.js';
 
 const abs = (date, min) => dayNum(date) * 1440 + min;
+const REVIEW_URL = 'https://g.page/r/CXXw2ZoSymWUEAE/review'; // Google review page, overridable with the REVIEW_URL variable
 const LATE = 90; // minutes after the end of the slot until a thank-you is still sent
 
 async function send(env, b, test = false) {
   const first = esc(niceName(b.name).split(' ')[0]);
   const when = `${fmt(b.start_min)} do ${fmt(b.start_min + b.dur_h * 60)}`;
-  await sendMail(env, { to: b.email, subject: tr(langOf(b), `${test ? '[TEST] ' : ''}Hvala na posjeti, SKRIPTA Coffice`), html: mail({ lang: langOf(b), chip: 'Hvala', tone: 'ok', accent: C.teal, title: 'Hvala na posjeti!', lead: `Hvala ti, ${first}. Nadamo se da ti je u COFFICE-u bilo ugodno.`, rows: [['Zona', zoneLabel(b)], ['Termin', when]], buttons: [{ href: `${env.SITE_URL}/${cofficePage(langOf(b))}#rezervacija`, label: 'Rezerviši ponovo' }], note: 'Vidimo se opet!' }) });
+  await sendMail(env, { to: b.email, subject: tr(langOf(b), `${test ? '[TEST] ' : ''}Hvala na posjeti, SKRIPTA Coffice`), html: mail({ lang: langOf(b), chip: 'Hvala', tone: 'ok', accent: C.teal, title: 'Hvala na posjeti!', lead: `Hvala ti, ${first}. Nadamo se da ti je u COFFICE-u bilo ugodno.`, rows: [['Zona', zoneLabel(b)], ['Termin', when]], buttons: [{ href: env.REVIEW_URL || REVIEW_URL, label: 'Ostavi recenziju' }, { href: `${env.SITE_URL}/${cofficePage(langOf(b))}#rezervacija`, label: 'Rezerviši ponovo', kind: 'ghost' }], note: 'Ako ti je bilo ugodno, ostavi nam recenziju na Googleu. Vidimo se opet!' }) });
 }
 
 export async function onRequestPost({ request, env }) {

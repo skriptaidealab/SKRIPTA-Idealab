@@ -31,6 +31,8 @@ const EXACT = {
   'Plaćanje je po dolasku, gotovinom ili karticom. Kafa ili čaj su besplatni.': 'Pay on arrival, by cash or card. Coffee or tea is free.',
   'Ako imaš pitanja, odgovori na ovaj email ili nam piši na info@skripta.ba.': 'If you have any questions, reply to this email or write to info@skripta.ba.',
   'Vidimo se opet!': 'See you again!',
+  'Ako ti je bilo ugodno, ostavi nam recenziju na Googleu. Vidimo se opet!': 'If you enjoyed it, leave us a review on Google. See you again!',
+  'Ostavi recenziju': 'Leave a review',
   'Ako ne možeš doći, otkaži da mjesto bude slobodno za nekog drugog.': 'If you cannot make it, please cancel so the spot is free for someone else.',
   'Ako se nisi pokušao/la prijaviti, slobodno zanemari ovaj email. Nikome ne govori kod: mi te nikada nećemo tražiti da ga pošalješ.': 'If you did not try to sign in, you can ignore this email. Never share the code with anyone: we will never ask you to send it.',
   // row labels
